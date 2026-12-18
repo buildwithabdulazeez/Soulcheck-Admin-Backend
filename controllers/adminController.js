@@ -184,14 +184,19 @@ exports.createTherapist = async (req, res) => {
     const {
       name,
       email,
+      title = 'Licensed Therapist',
       specialty,
       experienceYears,
       status = 'Active',
       bio = '',
       approach = '',
+      approaches = [],
       languages = ['English'],
       specializations = [],
       avatar = '',
+      price30Min = 5000,
+      price60Min = 9000,
+      wouldRecommend = 98,
     } = req.body || {};
 
     if (!name || !email || !specialty) {
@@ -201,23 +206,35 @@ exports.createTherapist = async (req, res) => {
     }
 
     const parsedLanguages = Array.isArray(languages)
-      ? languages
+      ? languages.map((l) => String(l).trim()).filter(Boolean)
       : String(languages)
           .split(',')
           .map((l) => l.trim())
+          .filter(Boolean);
+
+    const parsedSpecs = Array.isArray(specializations)
+      ? specializations.map((s) => String(s).trim()).filter(Boolean)
+      : String(specializations)
+          .split(',')
+          .map((s) => s.trim())
           .filter(Boolean);
 
     const therapist = await Therapist.create({
       name: String(name).trim(),
       slug: makeSlug(name),
       email: String(email).trim().toLowerCase(),
+      title: String(title).trim(),
       specialty: String(specialty).trim(),
       experienceYears: Number(experienceYears) || 1,
       bio: String(bio).trim(),
       approach: String(approach).trim(),
-      languages: parsedLanguages,
-      specializations: specializations.length ? specializations : [String(specialty).trim()],
-      avatar,
+      approaches: Array.isArray(approaches) ? approaches : [],
+      languages: parsedLanguages.length ? parsedLanguages : ['English'],
+      specializations: parsedSpecs.length ? parsedSpecs : [String(specialty).trim()],
+      avatar: String(avatar).trim(),
+      price30Min: Number(price30Min) || 5000,
+      price60Min: Number(price60Min) || 9000,
+      wouldRecommend: Number(wouldRecommend) || 98,
       status,
       isActive: status === 'Active',
     });
@@ -232,13 +249,24 @@ exports.createTherapist = async (req, res) => {
   }
 };
 
-// PUT /api/admin/therapists/:id
 exports.updateTherapist = async (req, res) => {
   try {
     const updates = { ...req.body };
 
     if (updates.experienceYears !== undefined) {
       updates.experienceYears = Number(updates.experienceYears) || 1;
+    }
+
+    if (updates.price30Min !== undefined) {
+      updates.price30Min = Number(updates.price30Min) || 5000;
+    }
+
+    if (updates.price60Min !== undefined) {
+      updates.price60Min = Number(updates.price60Min) || 9000;
+    }
+
+    if (updates.wouldRecommend !== undefined) {
+      updates.wouldRecommend = Number(updates.wouldRecommend) || 98;
     }
 
     if (updates.status) {
@@ -249,6 +277,13 @@ exports.updateTherapist = async (req, res) => {
       updates.languages = updates.languages
         .split(',')
         .map((l) => l.trim())
+        .filter(Boolean);
+    }
+
+    if (updates.specializations && typeof updates.specializations === 'string') {
+      updates.specializations = updates.specializations
+        .split(',')
+        .map((s) => s.trim())
         .filter(Boolean);
     }
 
