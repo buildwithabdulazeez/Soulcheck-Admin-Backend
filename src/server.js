@@ -23,7 +23,8 @@ app.use((req, res, next) => {
 
 // 2. CORS Configuration
 const allowedOrigins = [
-  process.env.FRONTEND_URL || 'http://localhost:5173',
+  process.env.FRONTEND_URL ? process.env.FRONTEND_URL.replace(/\/$/, '') : 'http://localhost:5173',
+  'https://soulcheck-admin.vercel.app',
   'https://soulcheck.ng',
   'https://www.soulcheck.ng',
 ];
@@ -37,6 +38,8 @@ app.use(
       return callback(new Error('Not allowed by CORS'));
     },
     credentials: true,
+    methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+    allowedHeaders: ['Content-Type', 'Authorization'],
   })
 );
 
